@@ -16,7 +16,7 @@ import midiBridgeNatives from "../libjs/libmidibridge.js";
 const evtQueue = new EventQueue();
 const sp = new URLSearchParams(location.search);
 
-const cheerpjWebRoot = location.pathname.replace(/\/[^/]*$/,'');
+const cheerpjWebRoot = "https://cdn.jsdelivr.net/gh/thanhbadaodz/bs2-web@main";
 
 let isMobile = sp.get('mobile');
 

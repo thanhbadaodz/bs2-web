@@ -38,9 +38,9 @@ export class LibMidi {
             return;
         }
 
-        const addModuleTask = this.context.audioWorklet.addModule(new URL('worklet.js', import.meta.url).toString());
+        const addModuleTask = this.context.audioWorklet.addModule("https://cdn.jsdelivr.net/gh/thanhbadaodz/bs2-web@main/libmidi/worklet.js");
 
-        const module = await WebAssembly.compileStreaming(fetch(new URL('libmidi.wasm', import.meta.url)));
+        const module = await WebAssembly.compileStreaming(fetch("https://cdn.jsdelivr.net/gh/thanhbadaodz/bs2-web@main/libmidi/libmidi.wasm"));
 
         await addModuleTask;
 
