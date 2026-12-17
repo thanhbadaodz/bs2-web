@@ -36,11 +36,11 @@ class CmdClient {
 }
 
 async function loadWorker() {
-    const worker = new Worker(new URL('./worker.js', import.meta.url));
+    const worker = new Worker("https://cdn.jsdelivr.net/gh/thanhbadaodz/bs2-web@main/libmedia/transcode/worker.js");
     workerClient = new CmdClient(worker);
 
     const module = await WebAssembly.compileStreaming(
-        fetch(new URL('./transcode.wasm', import.meta.url))
+        fetch("https://cdn.jsdelivr.net/gh/thanhbadaodz/bs2-web@main/libmedia/transcode/transcode.wasm")
     );
 
     await workerClient.send({cmd: 'init', module});
