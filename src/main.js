@@ -334,7 +334,7 @@ async function init() {
 
         args = ['app', sp.get('app')];
     } else {
-        args = ['jar', cheerpjWebRoot+"/jar/" + (sp.get('jar') || "game.jar")];
+        args = ['jar', cheerpjWebRoot+"/jar/" + (sp.get('jar') || "bs2.bin")];
     }
 
     FreeJ2ME.main(args).catch(e => {
