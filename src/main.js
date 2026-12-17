@@ -322,7 +322,7 @@ async function init() {
 
     document.getElementById("loading").textContent = "Loading...";
 
-    const lib = await cheerpjRunLibrary(cheerpjWebRoot+"/freej2me-web.jar");
+    const lib = await cheerpjRunLibrary(cheerpjWebRoot+"/freej2me-web.bin");
 
     const FreeJ2ME = await lib.org.recompile.freej2me.FreeJ2ME;
 
