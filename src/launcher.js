@@ -1,5 +1,5 @@
 // note that we can only call java stuff if thread not running..
-const cheerpjWebRoot = '/app'+location.pathname.replace(/\/$/,'');
+const cheerpjWebRoot = location.pathname.replace(/\/$/,'');
 
 const emptyIcon = "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=";
 
