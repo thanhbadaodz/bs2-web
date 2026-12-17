@@ -1,0 +1,2118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>freej2me-web</title>
+</head>
+<style>
+    html, body {
+        height: 100%;
+    }
+    body {
+        margin: 0;
+        padding: 0;
+        font-family: sans;
+    }
+    #screen-area {
+        background-color: #eee;
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    #display {
+        background-color: white;
+        zoom: 1;
+        image-rendering: pixelated; /* affects zoom */
+    }
+    #display:focus {
+        outline: none;
+    }
+    #loading {
+        font-size: 2em;
+    }
+
+    .keypad-part {
+        background-color: #222; /* Dark background for keypad areas */
+        padding: 8px;
+        display: flex; /* Use flex to center the grid */
+        justify-content: center;
+        align-items: center;
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent; /* Disable tap highlight on mobile */
+    }
+
+    .key-grid {
+        display: grid;
+        gap: 6px; /* Space between keys */
+        width: 100%;
+        height: 100%;
+    }
+
+    /* Grid definitions */
+    .left-grid {
+        grid-template-columns: repeat(3, 1fr);
+        grid-template-rows: repeat(4, 1fr);
+    }
+
+    .right-grid {
+        grid-template-columns: repeat(3, 1fr);
+        grid-template-rows: repeat(3, 1fr);
+    }
+
+    /* Individual Key Styles */
+    .key {
+        background-color: #3a3a3a; /* Dark key background */
+        color: #e0e0e0; /* Light key text */
+        border: 1px solid #555;
+        border-radius: 5px;
+        font-size: 1.5em; /* Larger text */
+        font-weight: bold;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column; /* Allow stacking number/letters */
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        user-select: none; /* Prevent text selection on click/drag */
+        transition: background-color 0.1s ease, transform 0.05s ease;
+        line-height: 1.1;
+    }
+    .key span { /* Style for secondary text like ABC */
+        font-size: 0.4em;
+        font-weight: normal;
+        margin-top: 2px;
+        color: #aaa;
+    }
+
+    .key.active {
+        background-color: #6a6a6a;
+        transform: scale(0.95); /* Slight shrink effect on press */
+    }
+
+    .arrow-key {
+        font-size: 2em; /* Make arrows bigger */
+    }
+
+    .ok-key {
+        font-size: 1.3em;
+    }
+
+    /* Styles for specifically smaller keys */
+    .small-key {
+        /* Instead of scaling the whole button, we control its size within the grid cell */
+        width: 70%;
+        height: 70%;
+        font-size: 0.9em;
+        align-self: end;   /* Center vertically in grid cell */
+        /* Ensure padding/border don't make it too big */
+        padding: 2px;
+        line-height: 1;
+    }
+
+    .small-key-left {
+        justify-self: left;
+    }
+
+    .small-key-right {
+        justify-self: right;
+    }
+
+
+    #left-keys,
+    #right-keys {
+        display: none;
+        position: absolute;
+        bottom: 0;
+    }
+
+    #left-keys {
+        left: 0;
+    }
+
+    #right-keys {
+        right: 0;
+    }
+
+    #screen-area {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    body.kbd-portrait #left-keys,
+    body.kbd-portrait #right-keys,
+    body.kbd-landscape #left-keys,
+    body.kbd-landscape #right-keys {
+        display: flex;
+    }
+
+    body.kbd-portrait #left-keys,
+    body.kbd-portrait #right-keys {
+        width: 50%;
+        height: 220px;
+    }
+
+    body.kbd-landscape #left-keys,
+    body.kbd-landscape #right-keys {
+        width: 220px;
+        height: 100%;
+    }
+
+    /* max height in landscape mode */
+    body.kbd-landscape #left-keys .key-grid,
+    body.kbd-landscape #right-keys .key-grid {
+        max-height: 400px;
+    }
+
+    body.kbd-portrait #screen-area {
+        bottom: 220px;
+    }
+
+    body.kbd-landscape #screen-area {
+        left: 220px;
+        right: 220px;
+    }
+
+</style>
+<body>
+    <div id="screen-area">
+        <canvas tabindex="0" id="display" style="display: none;"></canvas>
+        <div id="loading">Loading...</div>
+    </div>
+    <div id="left-keys" class="keypad-part">
+        <div class="key-grid left-grid">
+            <button data-key="Digit1" class="key">1</button>
+            <button data-key="Digit2" class="key">2 <span>ABC</span></button>
+            <button data-key="Digit3" class="key">3 <span>DEF</span></button>
+            <button data-key="Digit4" class="key">4 <span>GHI</span></button>
+            <button data-key="Digit5" class="key">5 <span>JKL</span></button>
+            <button data-key="Digit6" class="key">6 <span>MNO</span></button>
+            <button data-key="Digit7" class="key">7 <span>PQRS</span></button>
+            <button data-key="Digit8" class="key">8 <span>TUV</span></button>
+            <button data-key="Digit9" class="key">9 <span>WXYZ</span></button>
+            <button data-key="NumpadAsterisk" class="key">*</button>
+            <button data-key="Digit0" class="key">0 <span>+</span></button>
+            <button data-key="NumpadDivide" class="key">#</button>
+        </div>
+    </div>
+    <div id="right-keys" class="keypad-part">
+         <div class="key-grid right-grid">
+            <button data-key="F1" class="key">L</button>
+            <button data-key="ArrowUp" class="key arrow-key" aria-label="Up">↑</button>
+            <button data-key="F2" class="key">R</button>
+            <button data-key="ArrowLeft" class="key arrow-key" aria-label="Left">←</button>
+            <button data-key="Enter" class="key ok-key">OK</button>
+            <button data-key="ArrowRight" class="key arrow-key" aria-label="Right">→</button>
+            <button data-key="Escape" class="key small-key small-key-left">Esc</button>
+            <button data-key="ArrowDown" class="key arrow-key" aria-label="Down">↓</button>
+            <button data-key="Maximize" class="key small-key small-key-right" aria-label="Maximize">⛶</button>
+        </div>
+    </div>
+    <script src="https://cjrtnc.leaningtech.com/20260317_2978/loader.js"></script>
+    <script type="module">
+// libmedia/transcode/transcode.js
+var workerPromise = null;
+var workerClient = null;
+var CmdClient2 = class {
+  constructor(port) {
+    this.port = port;
+    this.messageCounter = 0;
+    this.pendingMessages = {};
+    this.port.addEventListener("message", this._handleMessage.bind(this));
+  }
+  send(what, transfer = []) {
+    const msgId = ++this.messageCounter;
+    return new Promise((resolve, reject) => {
+      this.pendingMessages[msgId] = { resolve, reject };
+      this.port.postMessage({ ...what, msgId }, transfer);
+    });
+  }
+  _handleMessage(event) {
+    const data = event.data;
+    if (data && data.replyFor) {
+      const { replyFor, value, error } = data;
+      const handlers = this.pendingMessages[replyFor];
+      if (handlers) {
+        if (error !== void 0) {
+          handlers.reject(error);
+        } else {
+          handlers.resolve(value);
+        }
+        delete this.pendingMessages[replyFor];
+      }
+    }
+  }
+};
+async function loadWorker() {
+  const worker = new Worker(new URL("./worker.js", import.meta.url));
+  workerClient = new CmdClient2(worker);
+  const module = await WebAssembly.compileStreaming(
+    fetch(new URL("./transcode.wasm", import.meta.url))
+  );
+  await workerClient.send({ cmd: "init", module });
+  return;
+}
+function ensure() {
+  if (!workerPromise) {
+    workerPromise = loadWorker();
+  }
+  return workerPromise;
+}
+async function transcode(data) {
+  await ensure();
+  return await workerClient.send({ cmd: "transcode", data }, [data]);
+}
+
+// libmedia/libmedia.js
+var LibMedia = class {
+  constructor() {
+  }
+  async init() {
+  }
+  async close() {
+  }
+  createMediaPlayer() {
+    return new MediaPlayer();
+  }
+};
+function unlockMediaElement(mediaElement) {
+  const b = document.body;
+  const events = ["touchstart", "touchend", "mousedown", "keydown"];
+  events.forEach((e) => b.addEventListener(e, unlock, false));
+  function unlock() {
+    console.log("muted: unmuting");
+    mediaElement.muted = false;
+    events.forEach((e) => b.removeEventListener(e, unlock));
+  }
+}
+var mp3Types = [
+  "audio/mp3",
+  "audio/mpeg3",
+  "audio/x-mp3",
+  "audio/x-mpeg-3",
+  "audio/x-mpeg3"
+];
+var MediaPlayer = class extends EventTarget {
+  static snapshotCtx = null;
+  static _finalizer = new FinalizationRegistry((objectUrl) => {
+    console.warn("closing mediaplayer via finalizer");
+    URL.revokeObjectURL(objectUrl);
+  });
+  constructor() {
+    super();
+    this.mediaElement = document.createElement("video");
+    this.mediaElement.controls = true;
+    this.mediaElement.style.display = "none";
+    this.mediaElement.addEventListener("playing", () => {
+      this.maybeSetupFrameDisplay();
+    });
+    this.mediaElement.addEventListener("waiting", () => {
+      this.stopFrameDisplay();
+    });
+    this.mediaElement.addEventListener("pause", () => {
+      this.stopFrameDisplay();
+    });
+    this.mediaElement.addEventListener("ended", () => {
+      this.stopFrameDisplay();
+      this.dispatchEvent(new Event("end-of-media"));
+    });
+    this.videoCtx = null;
+    this.videoX = 0;
+    this.videoY = 0;
+    this.videoW = 0;
+    this.videoH = 0;
+    this.videoFullscreen = false;
+    this.videoAnimationFrame = null;
+    this.onVideoFramePainter = null;
+  }
+  // this returns a boolean, doesn't throw
+  async load(buffer, contentType = null) {
+    let blob = null;
+    let ti = buffer.byteLength;
+    if (mp3Types.includes(contentType)) {
+      blob = new Blob([buffer], { type: "audio/mp3" });
+    } else {
+      const transcoded = await transcode(buffer);
+      if (transcoded) {
+        blob = new Blob([transcoded], { type: "video/mp4" });
+      }
+    }
+    if (blob) {
+      const mediaElement = this.mediaElement;
+      const promise = new Promise((resolve) => {
+        const hander = (e) => {
+          mediaElement.removeEventListener("loadedmetadata", hander);
+          mediaElement.removeEventListener("error", hander);
+          resolve(e.type === "loadedmetadata");
+        };
+        mediaElement.addEventListener("loadedmetadata", hander);
+        mediaElement.addEventListener("error", hander);
+      });
+      this.objectUrl = URL.createObjectURL(blob);
+      this.constructor._finalizer.register(this, this.objectUrl, this);
+      this.mediaElement.src = this.objectUrl;
+      return await promise;
+    } else {
+      return false;
+    }
+  }
+  maybeSetupFrameDisplay() {
+    const isPlaying = !this.mediaElement.paused && this.mediaElement.readyState > 2;
+    if (isPlaying && this.videoCtx) {
+      this._drawVideoFrame();
+    }
+  }
+  stopFrameDisplay() {
+    if (this.videoAnimationFrame) {
+      cancelAnimationFrame(this.videoAnimationFrame);
+      this.videoAnimationFrame = null;
+    }
+  }
+  _drawVideoFrame() {
+    if (!this.videoCtx) return;
+    try {
+      const videoWidth = this.mediaElement.videoWidth;
+      const videoHeight = this.mediaElement.videoHeight;
+      if (this.videoFullscreen) {
+        const canvasWidth = this.videoCtx.canvas.width;
+        const canvasHeight = this.videoCtx.canvas.height;
+        const canvasAspectRatio = canvasWidth / canvasHeight;
+        const videoAspectRatio = videoWidth / videoHeight;
+        let drawWidth, drawHeight, drawX, drawY;
+        if (videoAspectRatio > canvasAspectRatio) {
+          drawWidth = canvasWidth;
+          drawHeight = canvasWidth / videoAspectRatio;
+          drawX = 0;
+          drawY = (canvasHeight - drawHeight) / 2;
+        } else {
+          drawHeight = canvasHeight;
+          drawWidth = canvasHeight * videoAspectRatio;
+          drawX = (canvasWidth - drawWidth) / 2;
+          drawY = 0;
+        }
+        this.videoCtx.drawImage(this.mediaElement, drawX, drawY, drawWidth, drawHeight);
+      } else {
+        this.videoCtx.drawImage(this.mediaElement, this.videoX, this.videoY, this.videoW || videoWidth, this.videoH || videoHeight);
+      }
+      this.onVideoFramePainter();
+    } catch (e) {
+      console.error("Error drawing video frame", e);
+    }
+    this.videoAnimationFrame = requestAnimationFrame(() => this._drawVideoFrame());
+  }
+  async play() {
+    try {
+      await this.mediaElement.play();
+    } catch (e) {
+      if (e.name == "NotAllowedError") {
+        console.log("playing muted");
+        this.mediaElement.muted = true;
+        unlockMediaElement(this.mediaElement);
+        try {
+          await this.mediaElement.play();
+        } catch (e2) {
+        }
+      }
+    }
+  }
+  pause() {
+    this.mediaElement.pause();
+  }
+  stop() {
+    this.pause();
+    this.mediaElement.currentTime = 0;
+  }
+  get volume() {
+    return this.mediaElement.volume;
+  }
+  set volume(v) {
+    this.mediaElement.volume = v;
+  }
+  get duration() {
+    return this.mediaElement.duration;
+  }
+  get position() {
+    return this.mediaElement.currentTime;
+  }
+  get videoWidth() {
+    return this.mediaElement.videoWidth;
+  }
+  get videoHeight() {
+    return this.mediaElement.videoHeight;
+  }
+  seek(time) {
+    this.mediaElement.currentTime = time;
+  }
+  configureVideo(ctx3, cb, x = 0, y = 0, w = 0, h = 0, fullscreen = false) {
+    if (ctx3) {
+      this.videoCtx = ctx3;
+      this.videoX = x;
+      this.videoY = y;
+      this.videoFullscreen = fullscreen;
+      this.videoW = w;
+      this.videoH = h;
+      this.onVideoFramePainter = cb;
+      this.maybeSetupFrameDisplay();
+    } else {
+      this.videoCtx = null;
+      this.stopFrameDisplay();
+    }
+  }
+  setLooping(loop) {
+    this.mediaElement.loop = !!loop;
+  }
+  close() {
+    if (this.objectUrl) {
+      URL.revokeObjectURL(this.objectUrl);
+    }
+    this.constructor._finalizer.unregister(this);
+  }
+  async getSnapshot(type) {
+    if (!this.mediaElement.videoWidth || !this.mediaElement.videoHeight) {
+      return null;
+    }
+    if (!this.constructor.snapshotCtx) {
+      const canvas2 = document.createElement("canvas");
+      canvas2.width = this.mediaElement.videoWidth;
+      canvas2.height = this.mediaElement.videoHeight;
+      this.constructor.snapshotCtx = canvas2.getContext("2d");
+    }
+    const canvas = this.constructor.snapshotCtx.canvas;
+    this.constructor.snapshotCtx.drawImage(this.mediaElement, 0, 0, canvas.width, canvas.height);
+    return await new Promise((resolve) => {
+      canvas.toBlob(
+        async (blob) => {
+          resolve(blob ? await blob.arrayBuffer() : null);
+        },
+        type,
+        0.9
+      );
+    });
+  }
+};
+var FFPlayer = class _FFPlayer extends EventTarget {
+  // this MUST be explicitly closed as it holds the audio buffer
+  // this is equivalent to a "Clip" class, so only valid for one audio
+  static _unregister = ([client, node, gainNode]) => {
+    client.send({ cmd: "close" });
+    node.disconnect();
+    gainNode.disconnect();
+  };
+  static _finalizer = new FinalizationRegistry((args) => {
+    console.warn("closing ffplayer via finalizer");
+    this._unregister(args);
+  });
+  constructor(audioContext, destination) {
+    super();
+    this.gainNode = audioContext.createGain();
+    this.gainNode.gain.value = 1;
+    this.gainNode.connect(destination);
+    this.node = new AudioWorkletNode(audioContext, "ff-player", {
+      outputChannelCount: [2]
+    });
+    this.node.connect(this.gainNode);
+    this.client = new CmdClient(this.node.port);
+    const weakThis = new WeakRef(this);
+    this.node.port.onmessage = (e) => {
+      if (e.data?.replyFor) return;
+      if (e.data === "end-of-media") {
+        console.log("dispatchin eom");
+        weakThis.deref()?.dispatchEvent(new Event("end-of-media"));
+      }
+    };
+    this.duration = 0;
+    this.loaded = false;
+    _FFPlayer._finalizer.register(this, [this.client, this.node, this.gainNode], this);
+  }
+  // this is just relays the promise
+  send(what, transfer = []) {
+    return this.client.send(what, transfer);
+  }
+  async load(buffer, contentType = null) {
+    const duration = await this.send({ cmd: "load", buffer, contentType });
+    this.duration = duration;
+  }
+  play() {
+    this.send({ cmd: "play" });
+  }
+  loop(times) {
+    this.send({ cmd: "loop", times });
+  }
+  stop() {
+    this.send({ cmd: "stop" });
+  }
+  // async
+  getPosition() {
+    return this.send({ cmd: "getPosition" });
+  }
+  seek(pos) {
+    return this.send({ cmd: "seek", pos });
+  }
+  close() {
+    _FFPlayer._unregister([this.client, this.node, this.gainNode]);
+    _FFPlayer._finalizer.unregister(this);
+  }
+  get volume() {
+    return this.gainNode.gain.value;
+  }
+  set volume(v) {
+    this.gainNode.gain.value = v;
+  }
+};
+
+// libmidi/libmidi.js
+function unlockAudioContext(audioCtx) {
+  if (audioCtx.state !== "suspended") return;
+  const b = document.body;
+  const events = ["touchstart", "touchend", "mousedown", "keydown"];
+  events.forEach((e) => b.addEventListener(e, unlock, false));
+  function unlock() {
+    audioCtx.resume().then(clean);
+  }
+  function clean() {
+    events.forEach((e) => b.removeEventListener(e, unlock));
+  }
+}
+function createUnlockingAudioContext(...params) {
+  const ac = new AudioContext(...params);
+  unlockAudioContext(ac);
+  return ac;
+}
+var LibMidi = class {
+  constructor(context, destination = null) {
+    this.context = context;
+    this.destination = destination || context.destination;
+    this.initialized = false;
+    this._midiPlayer = null;
+  }
+  async init() {
+    if (!this.context.audioWorklet) {
+      this.initialized = true;
+      return;
+    }
+    const addModuleTask = this.context.audioWorklet.addModule("https://cdn.jsdelivr.net/gh/thanhbadaodz/bs2-web@main/libmidi/worklet.js");
+    const module = await WebAssembly.compileStreaming(fetch("https://cdn.jsdelivr.net/gh/thanhbadaodz/bs2-web@main/libmidi/libmidi.wasm"));
+    await addModuleTask;
+    const bootstrapNode = new AudioWorkletNode(this.context, "bootstrap", {
+      processorOptions: {
+        module
+      }
+    });
+    await new Promise((resolve, reject) => {
+      bootstrapNode.port.onmessage = (e) => {
+        if (e.data.ok) {
+          resolve();
+        } else {
+          reject(e.data.error);
+        }
+      };
+    });
+    this.initialized = true;
+  }
+  async close() {
+    if (this._midiPlayer) {
+      this._midiPlayer.close();
+      this._midiPlayer = null;
+    }
+    this.initialized = false;
+  }
+  get midiPlayer() {
+    if (this.initialized && !this._midiPlayer) {
+      this._midiPlayer = new MIDIPlayer(this.context, this.destination);
+    }
+    return this._midiPlayer;
+  }
+};
+var CmdClient3 = class {
+  constructor(port) {
+    this.port = port;
+    this.messageCounter = 0;
+    this.pendingMessages = {};
+    this.port.addEventListener("message", this._handleMessage.bind(this));
+  }
+  send(what, transfer = []) {
+    const msgId = ++this.messageCounter;
+    return new Promise((resolve, reject) => {
+      this.pendingMessages[msgId] = { resolve, reject };
+      this.port.postMessage({ ...what, msgId }, transfer);
+    });
+  }
+  _handleMessage(event) {
+    const data = event.data;
+    if (data && data.replyFor) {
+      const { replyFor, value, error } = data;
+      const handlers = this.pendingMessages[replyFor];
+      if (handlers) {
+        if (error !== void 0) {
+          handlers.reject(error);
+        } else {
+          handlers.resolve(value);
+        }
+        delete this.pendingMessages[replyFor];
+      }
+    }
+  }
+};
+var MIDIPlayer = class _MIDIPlayer extends EventTarget {
+  // this MUST be explicitly closed
+  // but only one instance is needed to emulate a MIDI device
+  static _unregister = ([client, node, gainNode]) => {
+    client.send({ cmd: "delete" });
+    node.disconnect();
+    gainNode.disconnect();
+  };
+  static _finalizer = new FinalizationRegistry((args) => {
+    console.warn("closing midiplayer via finalizer");
+    this._unregister(args);
+  });
+  constructor(audioContext, destination) {
+    super();
+    if (!audioContext.audioWorklet || typeof AudioWorkletNode === "undefined") {
+      return;
+    }
+    this.gainNode = audioContext.createGain();
+    this.gainNode.gain.value = 1;
+    this.gainNode.connect(destination);
+    this.node = new AudioWorkletNode(audioContext, "midi-player", {
+      outputChannelCount: [2]
+    });
+    this.node.connect(this.gainNode);
+    this.client = new CmdClient3(this.node.port);
+    const weakThis = new WeakRef(this);
+    this.node.port.onmessage = (e) => {
+      if (e.data?.replyFor) return;
+      if (e.data === "end-of-media") {
+        weakThis.deref()?.dispatchEvent(new Event("end-of-media"));
+      }
+    };
+    this.duration = 0;
+    _MIDIPlayer._finalizer.register(this, [this.client, this.node, this.gainNode], this);
+  }
+  // this is just relays the promise
+  send(what, transfer = []) {
+    return this.client && this.client.send(what, transfer);
+  }
+  async setSequence(buffer) {
+    const { duration } = await this.send({ cmd: "setSequence", buffer });
+    console.log("duration", duration);
+    this.duration = duration;
+  }
+  play() {
+    this.send({ cmd: "play" });
+  }
+  loop(times) {
+    this.send({ cmd: "loop", times });
+  }
+  stop() {
+    this.send({ cmd: "stop" });
+  }
+  shortEvent(status, data1, data2) {
+    this.send({ cmd: "shortEvent", status, data1, data2 });
+  }
+  // async
+  getPosition() {
+    return this.send({ cmd: "getPosition" });
+  }
+  seek(pos) {
+    return this.send({ cmd: "seek", pos });
+  }
+  close() {
+    _MIDIPlayer._unregister([this.client, this.node, this.gainNode]);
+    _MIDIPlayer._finalizer.unregister(this);
+  }
+  get volume() {
+    return this.gainNode.gain.value;
+  }
+  set volume(v) {
+    this.gainNode.gain.value = v;
+  }
+};
+
+// src/key.js
+var codeMap = {
+  "Enter": 13,
+  "Backspace": 8,
+  "Delete": 46,
+  "ArrowLeft": 37,
+  "ArrowRight": 39,
+  "ArrowUp": 38,
+  "ArrowDown": 40,
+  "Escape": 27,
+  "Digit0": 48,
+  "Digit1": 49,
+  "Digit2": 50,
+  "Digit3": 51,
+  "Digit4": 52,
+  "Digit5": 53,
+  "Digit6": 54,
+  "Digit7": 55,
+  "Digit8": 56,
+  "Digit9": 57,
+  "Numpad0": 96,
+  "Numpad1": 97,
+  "Numpad2": 98,
+  "Numpad3": 99,
+  "Numpad4": 100,
+  "Numpad5": 101,
+  "Numpad6": 102,
+  "Numpad7": 103,
+  "Numpad8": 104,
+  "Numpad9": 105,
+  "NumpadDivide": 111,
+  "NumpadMultiply": 106,
+  "F1": 112,
+  "F2": 113,
+  "F3": 114,
+  "Space": 32,
+  "KeyA": 65,
+  "KeyB": 66,
+  "KeyC": 67,
+  "KeyD": 68,
+  "KeyE": 69,
+  "KeyF": 70,
+  "KeyG": 71,
+  "KeyH": 72,
+  "KeyI": 73,
+  "KeyJ": 74,
+  "KeyK": 75,
+  "KeyL": 76,
+  "KeyM": 77,
+  "KeyN": 78,
+  "KeyO": 79,
+  "KeyP": 80,
+  "KeyQ": 81,
+  "KeyR": 82,
+  "KeyS": 83,
+  "KeyT": 84,
+  "KeyU": 85,
+  "KeyV": 86,
+  "KeyW": 87,
+  "KeyX": 88,
+  "KeyY": 89,
+  "KeyZ": 90
+};
+var KeyRepeatManager = class _KeyRepeatManager {
+  static TIME_TO_FIRST_REPEAT = 500;
+  static REPEAT_INTERVAL = 30;
+  keyStates = /* @__PURE__ */ new Map();
+  listener = null;
+  /**
+   * Registers or unregisters a listener callback to receive emitted events.
+   * @param {(eventType: string, key: string, args: object) => void | null} callback - The function to call or null to unregister.
+   * - eventType: 'down', 'repeat', 'up', or 'click'.
+   * - key: The identifier of the key.
+   * - args: The optional arguments associated with the key event.
+   */
+  register(callback) {
+    if (callback !== null && typeof callback !== "function") {
+      console.error("KeyRepeater.register: Provided callback is not a function or null.");
+      return;
+    }
+    this.listener = callback;
+  }
+  /**
+   * Posts a key event (down or up).
+   * @param {boolean} isDown - True if the key is pressed down, false if released up.
+   * @param {string} key - The identifier for the key (e.g., "Enter", "ArrowUp", "a").
+   * @param {object} [args={}] - Optional dictionary of arguments (e.g., { ctrlKey: true }).
+   */
+  post(isDown, key, args = {}) {
+    if (!key) {
+      console.error("KeyRepeater.post: 'key' argument is required.");
+      return;
+    }
+    const currentState = this.keyStates.get(key);
+    if (isDown) {
+      if (currentState) {
+        currentState.args = args || {};
+      } else {
+        const newState = {
+          args: args || {},
+          timeoutToFirstRepeatId: null,
+          repeatIntervalId: null
+        };
+        this.keyStates.set(key, newState);
+        this.emit("down", key, newState.args);
+        newState.timeoutToFirstRepeatId = setTimeout(() => {
+          this.emit("repeat", key, newState.args);
+          newState.repeatIntervalId = setInterval(() => {
+            this.emit("repeat", key, newState.args);
+          }, _KeyRepeatManager.REPEAT_INTERVAL);
+        }, _KeyRepeatManager.TIME_TO_FIRST_REPEAT);
+      }
+    } else if (currentState) {
+      this.emit("up", key, currentState.args);
+      if (currentState.repeatIntervalId === null) {
+        clearTimeout(currentState.timeoutToFirstRepeatId);
+        this.emit("click", key, currentState.args);
+      } else {
+        clearInterval(currentState.repeatIntervalId);
+      }
+      this.keyStates.delete(key);
+    }
+  }
+  /**
+   * Internal helper method to emit events to the registered listener.
+   * @private
+   */
+  emit(eventType, key, args) {
+    if (this.listener) {
+      try {
+        this.listener(eventType, key, args);
+      } catch (error) {
+        console.error("Error in key event listener:", error);
+      }
+    }
+  }
+  reset() {
+    for (const state of this.keyStates.values()) {
+      clearTimeout(state.timeoutToFirstRepeatId);
+      clearInterval(state.repeatIntervalId);
+    }
+    this.keyStates.clear();
+  }
+};
+
+// src/eventqueue.js
+var EventQueue = class {
+  promise = null;
+  resolvePromise = null;
+  started = false;
+  queue = [];
+  constructor() {
+    this.refreshPromise();
+  }
+  refreshPromise() {
+    this.promise = new Promise((r) => {
+      this.resolvePromise = r;
+    });
+  }
+  queueEvent(evt, skipIfExists = null) {
+    if (!this.started) return;
+    if (skipIfExists && this.queue.some(skipIfExists)) {
+      return;
+    }
+    this.queue.push(evt);
+    if (this.resolvePromise) {
+      this.resolvePromise(true);
+      this.resolvePromise = null;
+    }
+  }
+  async waitForEvent() {
+    this.started = true;
+    if (this.queue.length > 1) {
+      return this.queue.shift();
+    }
+    await this.promise;
+    this.refreshPromise();
+    return this.queue.shift();
+  }
+};
+
+// src/screenKbd.js
+var kbdWidth = 220;
+var kbdHeight = 220;
+var touchKeyMap = /* @__PURE__ */ new Map();
+var handleKey = null;
+function getKeyAtPoint(x, y) {
+  return document.elementFromPoint(x, y)?.closest(".key");
+}
+function activateKey(key) {
+  if (key && !key.classList.contains("active")) {
+    key.classList.add("active");
+    if (handleKey) {
+      handleKey(true, key.dataset.key);
+    }
+  }
+}
+function deactivateKey(key) {
+  if (key && key.classList.contains("active")) {
+    key.classList.remove("active");
+    if (handleKey) {
+      handleKey(false, key.dataset.key);
+    }
+  }
+}
+function handleTouchStart(e) {
+  e.preventDefault();
+  const touches = e.changedTouches;
+  for (let i = 0; i < touches.length; i++) {
+    const touch = touches[i];
+    const key = getKeyAtPoint(touch.clientX, touch.clientY);
+    if (key) {
+      touchKeyMap.set(touch.identifier, key);
+      activateKey(key);
+    }
+  }
+}
+function handleTouchMove(e) {
+  e.preventDefault();
+  const touches = e.changedTouches;
+  for (let i = 0; i < touches.length; i++) {
+    const touch = touches[i];
+    const currentKey = getKeyAtPoint(touch.clientX, touch.clientY);
+    const previousKey = touchKeyMap.get(touch.identifier);
+    if (currentKey !== previousKey) {
+      deactivateKey(previousKey);
+      if (currentKey) {
+        activateKey(currentKey);
+        touchKeyMap.set(touch.identifier, currentKey);
+      } else {
+        touchKeyMap.delete(touch.identifier);
+      }
+    }
+  }
+}
+function handleTouchEnd(e) {
+  e.preventDefault();
+  const touches = e.changedTouches;
+  for (let i = 0; i < touches.length; i++) {
+    const touch = touches[i];
+    const key = touchKeyMap.get(touch.identifier);
+    if (key) {
+      deactivateKey(key);
+      touchKeyMap.delete(touch.identifier);
+    }
+  }
+}
+function initKbdListeners() {
+  const keypads = document.querySelectorAll(".keypad-part");
+  keypads.forEach((keypad) => {
+    keypad.addEventListener("touchstart", handleTouchStart, { passive: false });
+    keypad.addEventListener("touchmove", handleTouchMove, { passive: false });
+    keypad.addEventListener("touchend", handleTouchEnd, { passive: false });
+    keypad.addEventListener("touchcancel", handleTouchEnd, { passive: false });
+  });
+}
+function setKbdHandler(handler) {
+  handleKey = handler;
+}
+
+// libjs/libcanvasfont.js
+var ctx = document.createElement("canvas").getContext("2d");
+ctx.canvas.width = 10;
+ctx.canvas.height = 10;
+ctx.textBaseline = "alphabetic";
+var libcanvasfont_default = {
+  async Java_pl_zb3_freej2me_bridge_graphics_CanvasFont_getTextWidth(lib, fontStr, text) {
+    ctx.font = fontStr;
+    return Math.round(ctx.measureText(text).width) | 0;
+  },
+  async Java_pl_zb3_freej2me_bridge_graphics_CanvasFont_getFontMetrics(lib, fontStr, result) {
+    ctx.font = fontStr;
+    const tm = ctx.measureText("0");
+    result[0] = Math.round(Math.abs(tm.fontBoundingBoxAscent) + Math.abs(tm.fontBoundingBoxDescent)) | 0;
+    result[1] = Math.round(Math.abs(tm.fontBoundingBoxAscent)) | 0;
+  }
+};
+
+// libjs/libcanvasgraphics.js
+var ctx2 = document.createElement("canvas").getContext("2d");
+ctx2.canvas.width = 10;
+ctx2.canvas.height = 10;
+async function transformBitmapOrCanvas(src, sx, sy, sw, sh, a90, mirror) {
+  if (a90 == 0 && !mirror) {
+    return await createImageBitmap(src, sx, sy, sw, sh);
+  }
+  const swap = a90 & 1;
+  ctx2.canvas.width = swap ? sh : sw;
+  ctx2.canvas.height = swap ? sw : sh;
+  ctx2.save();
+  if (a90 || mirror) {
+    ctx2.translate(ctx2.canvas.width / 2, ctx2.canvas.height / 2);
+    if (mirror) {
+      ctx2.scale(swap ? 1 : -1, swap ? -1 : 1);
+    }
+    ctx2.rotate(a90 * 90 * Math.PI / 180);
+    if (swap) {
+      ctx2.translate(-ctx2.canvas.height / 2, -ctx2.canvas.width / 2);
+    } else {
+      ctx2.translate(-ctx2.canvas.width / 2, -ctx2.canvas.height / 2);
+    }
+  }
+  ctx2.drawImage(src, sx, sy, sw, sh, 0, 0, sw, sh);
+  ctx2.restore();
+  return await createImageBitmap(ctx2.canvas);
+}
+function castToUint8Clamped(int8) {
+  return new Uint8ClampedArray(int8.buffer, int8.byteOffset, int8.byteLength);
+}
+function castToInt8(uint8) {
+  return new Int8Array(uint8.buffer, uint8.byteOffset, uint8.byteLength);
+}
+function pngCRC32(bytes) {
+  let crc = -1;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let i = 0; i < 8; i++) crc = crc >>> 1 ^ (crc & 1 ? 3988292384 : 0);
+  }
+  return (crc ^ -1) >>> 0;
+}
+function pngBlobParts(input) {
+  const bytes = new Uint8Array(input.buffer, input.byteOffset, input.byteLength);
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (bytes.length < 45 || view.getUint32(0) !== 2303741511 || view.getUint32(4) !== 218765834 || view.getUint32(8) !== 13 || view.getUint32(12) !== 1229472850 || bytes[25] !== 3 || ![1, 2, 4].includes(bytes[24])) return [input];
+  const max = 1 << bytes[24], parts = [bytes.subarray(0, 8)];
+  let palette = 0, transparency = false, idat = false;
+  for (let pos = 8; pos + 12 <= bytes.length; ) {
+    const n = view.getUint32(pos), end = pos + n + 12;
+    if (end > bytes.length) return [input];
+    const type = String.fromCharCode(...bytes.subarray(pos + 4, pos + 8));
+    let size = n;
+    if (type === "PLTE") {
+      if (palette || idat || n % 3 || n <= max * 3 || n > 768) return [input];
+      palette = n / 3;
+      size = max * 3;
+    } else if (type === "tRNS") {
+      if (transparency || !palette || idat || n > palette) return [input];
+      transparency = true;
+      size = Math.min(n, max);
+    } else if (type === "hIST") {
+      if (!palette || n !== palette * 2) return [input];
+      size = max * 2;
+    } else if (type === "bKGD" && (n !== 1 || bytes[pos + 8] >= max)) return [input];
+    if (type === "IDAT") idat = true;
+    if (view.getUint32(end - 4) !== pngCRC32(bytes.subarray(pos + 4, end - 4))) return [input];
+    if (size === n) parts.push(bytes.subarray(pos, end));
+    else {
+      const chunk = new Uint8Array(size + 12), out = new DataView(chunk.buffer);
+      out.setUint32(0, size);
+      chunk.set(bytes.subarray(pos + 4, pos + 8 + size), 4);
+      out.setUint32(size + 8, pngCRC32(chunk.subarray(4, size + 8)));
+      parts.push(chunk);
+    }
+    if (type === "IEND") return n === 0 && end === bytes.length && palette && idat ? parts : [input];
+    pos = end;
+  }
+  return [input];
+}
+var CanvasImage = {
+  async Java_pl_zb3_freej2me_bridge_graphics_CanvasImage_bitmapFromColor(lib, width, height, r, g, b, a) {
+    ctx2.canvas.width = width;
+    ctx2.canvas.height = height;
+    ctx2.fillStyle = `rgba(${r} ${g} ${b} / ${a / 255})`;
+    ctx2.fillRect(0, 0, width, height);
+    return await createImageBitmap(ctx2.canvas);
+  },
+  async Java_pl_zb3_freej2me_bridge_graphics_CanvasImage_bitmapFromBytes(lib, bytes, result) {
+    const blob = new Blob(pngBlobParts(bytes));
+    try {
+      const bitmap = await createImageBitmap(blob);
+      result[0] = bitmap.width;
+      result[1] = bitmap.height;
+      return bitmap;
+    } catch (e) {
+      return null;
+    }
+  },
+  async Java_pl_zb3_freej2me_bridge_graphics_CanvasImage_transformBitmap(lib, bmp, sx, sy, sw, sh, a90, mirror) {
+    return await transformBitmapOrCanvas(bmp, sx, sy, sw, sh, a90, mirror);
+  },
+  async Java_pl_zb3_freej2me_bridge_graphics_CanvasImage_bitmapFromRGBAData(lib, rgba, width, height) {
+    ctx2.canvas.width = width;
+    ctx2.canvas.height = height;
+    const imageData = new ImageData(castToUint8Clamped(rgba), width, height);
+    ctx2.putImageData(imageData, 0, 0);
+    return await createImageBitmap(ctx2.canvas);
+  },
+  async Java_pl_zb3_freej2me_bridge_graphics_CanvasImage_getRGBAFromBitmap(lib, bmp, sx, sy, width, height) {
+    ctx2.canvas.width = width;
+    ctx2.canvas.height = height;
+    ctx2.drawImage(bmp, sx, sy, width, height, 0, 0, width, height);
+    const imageData = ctx2.getImageData(0, 0, width, height);
+    return castToInt8(imageData.data);
+  },
+  async Java_pl_zb3_freej2me_bridge_graphics_CanvasImage_setRGBAToBitmap(lib, bmp, rgbaData, x, y, width, height) {
+    ctx2.canvas.width = bmp.width;
+    ctx2.canvas.height = bmp.height;
+    ctx2.drawImage(bmp, 0, 0);
+    const imageData = new ImageData(castToUint8Clamped(rgbaData), width, height);
+    ctx2.putImageData(imageData, x, y);
+    bmp.close();
+    return await createImageBitmap(ctx2.canvas);
+  },
+  async Java_pl_zb3_freej2me_bridge_graphics_CanvasImage_closeBitmap(lib, bmp) {
+    bmp.close();
+  }
+};
+function roundRectPath(ctx3, x, y, width, height, arcWidth, arcHeight) {
+  const radiusX = arcWidth / 2;
+  const radiusY = arcHeight / 2;
+  ctx3.beginPath();
+  ctx3.moveTo(x + radiusX, y);
+  ctx3.lineTo(x + width - radiusX, y);
+  ctx3.ellipse(x + width - radiusX, y + radiusY, radiusX, radiusY, 0, -Math.PI / 2, 0);
+  ctx3.lineTo(x + width, y + height - radiusY);
+  ctx3.ellipse(x + width - radiusX, y + height - radiusY, radiusX, radiusY, 0, 0, Math.PI / 2);
+  ctx3.lineTo(x + radiusX, y + height);
+  ctx3.ellipse(x + radiusX, y + height - radiusY, radiusX, radiusY, 0, Math.PI / 2, Math.PI);
+  ctx3.lineTo(x, y + radiusY);
+  ctx3.ellipse(x + radiusX, y + radiusY, radiusX, radiusY, 0, Math.PI, -Math.PI / 2);
+  ctx3.closePath();
+}
+function setColor(ctx3, r, g, b, a) {
+  ctx3.fillStyle = `rgba(${r} ${g} ${b} / ${a / 255})`;
+  ctx3.strokeStyle = `rgba(${r} ${g} ${b} / ${a / 255})`;
+}
+var CanvasGraphics = {
+  async Java_pl_zb3_freej2me_bridge_graphics_CanvasGraphics_getRGBAFromCtx(lib, ctx3, sx, sy, width, height) {
+    const imageData = ctx3.getImageData(sx, sy, width, height);
+    return castToInt8(imageData.data);
+  },
+  async Java_pl_zb3_freej2me_bridge_graphics_CanvasGraphics_drawRGBAData(lib, targetCtx, rgba, width, height, x, y, blend) {
+    if (blend) {
+      ctx2.canvas.width = width;
+      ctx2.canvas.height = height;
+      ctx2.putImageData(new ImageData(castToUint8Clamped(rgba), width, height), 0, 0);
+      targetCtx.drawImage(ctx2.canvas, x, y);
+    } else {
+      targetCtx.putImageData(new ImageData(castToUint8Clamped(rgba), width, height), x, y);
+    }
+  },
+  async Java_pl_zb3_freej2me_bridge_graphics_CanvasGraphics_bitmapToCanvasCtx(lib, bmp) {
+    const newCtx = document.createElement("canvas").getContext("2d");
+    newCtx.canvas.width = bmp.width;
+    newCtx.canvas.height = bmp.height;
+    newCtx.drawImage(bmp, 0, 0);
+    bmp.close();
+    return newCtx;
+  },
+  async Java_pl_zb3_freej2me_bridge_graphics_CanvasGraphics_getCanvasFromCtx(lib, ctx3) {
+    return ctx3.canvas;
+  },
+  async Java_pl_zb3_freej2me_bridge_graphics_CanvasGraphics_createCanvasCtx(lib, width, height) {
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx3 = canvas.getContext("2d");
+    ctx3.textBaseline = "alphabetic";
+    ctx3.textAlign = "left";
+    ctx3.save();
+    return ctx3;
+  },
+  async Java_pl_zb3_freej2me_bridge_graphics_CanvasGraphics_setFullState(lib, ctx3, fontStr, dotted, r, g, b, a, clipX, clipY, clipWidth, clipHeight, translateX, translateY) {
+    ctx3.restore();
+    ctx3.save();
+    ctx3.font = fontStr;
+    if (dotted) {
+      ctx3.setLineDash([2, 2]);
+    }
+    setColor(ctx3, r, g, b, a);
+    if (clipX !== 0 || clipY !== 0 || clipWidth !== ctx3.canvas.width || clipHeight !== ctx3.canvas.height) {
+      ctx3.beginPath();
+      ctx3.rect(clipX, clipY, Math.max(0, clipWidth), Math.max(0, clipHeight));
+      ctx3.clip();
+    }
+    ctx3.translate(translateX, translateY);
+  },
+  async Java_pl_zb3_freej2me_bridge_graphics_CanvasGraphics_setColor(lib, ctx3, r, g, b, a) {
+    setColor(ctx3, r, g, b, a);
+  },
+  async Java_pl_zb3_freej2me_bridge_graphics_CanvasGraphics_setFont(lib, ctx3, fontStr) {
+    ctx3.font = fontStr;
+  },
+  async Java_pl_zb3_freej2me_bridge_graphics_CanvasGraphics_setDotted(lib, ctx3, dotted) {
+    ctx3.setLineDash(dotted ? [2, 2] : []);
+  },
+  async Java_pl_zb3_freej2me_bridge_graphics_CanvasGraphics_applyTranslate(lib, ctx3, x, y) {
+    ctx3.translate(x, y);
+  },
+  async Java_pl_zb3_freej2me_bridge_graphics_CanvasGraphics_putRGBAData(lib, ctx3, rgbaData, x, y, width, height) {
+    const imageData = new ImageData(castToUint8Clamped(rgbaData), width, height);
+    ctx3.putImageData(imageData, x, y);
+  },
+  async Java_pl_zb3_freej2me_bridge_graphics_CanvasGraphics_drawArc(lib, ctx3, x, y, width, height, start, arc) {
+    if (width < 0 || height < 0) return;
+    ctx3.beginPath();
+    ctx3.ellipse(x + width / 2 + 0.5, y + height / 2 + 0.5, width / 2, height / 2, 0, -start * Math.PI / 180, -start * Math.PI / 180 - arc * Math.PI / 180, arc > 0);
+    ctx3.stroke();
+  },
+  async Java_pl_zb3_freej2me_bridge_graphics_CanvasGraphics_fillArc(lib, ctx3, x, y, width, height, start, arc) {
+    if (width <= 0 || height <= 0) return;
+    ctx3.beginPath();
+    ctx3.moveTo(x + width / 2, y + height / 2);
+    ctx3.ellipse(x + width / 2, y + height / 2, width / 2, height / 2, 0, -start * Math.PI / 180, -start * Math.PI / 180 - arc * Math.PI / 180, arc > 0);
+    ctx3.moveTo(x + width / 2, y + height / 2);
+    ctx3.fill();
+  },
+  async Java_pl_zb3_freej2me_bridge_graphics_CanvasGraphics_drawRect(lib, ctx3, x, y, width, height) {
+    width = width || 1;
+    height = height || 1;
+    ctx3.strokeRect(x + 0.5, y + 0.5, width, height);
+  },
+  async Java_pl_zb3_freej2me_bridge_graphics_CanvasGraphics_clearRect(lib, ctx3, x, y, width, height) {
+    ctx3.clearRect(x, y, width, height);
+  },
+  async Java_pl_zb3_freej2me_bridge_graphics_CanvasGraphics_fillRect(lib, ctx3, x, y, width, height) {
+    ctx3.fillRect(x, y, width, height);
+  },
+  async Java_pl_zb3_freej2me_bridge_graphics_CanvasGraphics_drawRoundRect(lib, ctx3, x, y, width, height, arcWidth, arcHeight) {
+    roundRectPath(ctx3, x + 0.5, y + 0.5, width, height, arcWidth, arcHeight);
+    ctx3.stroke();
+  },
+  async Java_pl_zb3_freej2me_bridge_graphics_CanvasGraphics_fillRoundRect(lib, ctx3, x, y, width, height, arcWidth, arcHeight) {
+    roundRectPath(ctx3, x, y, width, height, arcWidth, arcHeight);
+    ctx3.fill();
+  },
+  async Java_pl_zb3_freej2me_bridge_graphics_CanvasGraphics_drawLine(lib, ctx3, x1, y1, x2, y2) {
+    if (y1 === y2) {
+      y1 = y1 + 0.5;
+      y2 = y2 + 0.5;
+    } else if (x1 === x2) {
+      x1 = x1 + 0.5;
+      x2 = x2 + 0.5;
+    }
+    ctx3.beginPath();
+    ctx3.moveTo(x1, y1);
+    ctx3.lineTo(x2, y2);
+    ctx3.stroke();
+  },
+  async Java_pl_zb3_freej2me_bridge_graphics_CanvasGraphics_drawPolygon(lib, ctx3, x, y, n) {
+    ctx3.beginPath();
+    ctx3.moveTo(x[0] + 0.5, y[0] + 0.5);
+    for (let t = 1; t < n; t++) {
+      ctx3.lineTo(x[t] + 0.5, y[t] + 0.5);
+    }
+    ctx3.closePath();
+    ctx3.stroke();
+  },
+  async Java_pl_zb3_freej2me_bridge_graphics_CanvasGraphics_fillPolygon(lib, ctx3, x, y, n, useSharpFillHack) {
+    ctx3.beginPath();
+    ctx3.moveTo(x[0], y[0]);
+    for (let t = 1; t < n; t++) {
+      ctx3.lineTo(x[t], y[t]);
+    }
+    ctx3.closePath();
+    ctx3.fill();
+    if (useSharpFillHack) {
+      ctx3.fill();
+      ctx3.fill();
+      ctx3.fill();
+    }
+  },
+  async Java_pl_zb3_freej2me_bridge_graphics_CanvasGraphics_drawText(lib, ctx3, text, x, y) {
+    ctx3.fillText(text, x, y);
+  },
+  async Java_pl_zb3_freej2me_bridge_graphics_CanvasGraphics_drawImage2(lib, ctx3, source, sx, sy, dx, dy, width, height, flipY, withAlpha) {
+    if (!withAlpha) {
+      ctx3.save();
+      ctx3.fillStyle = "black";
+      ctx3.fillRect(dx, dy, width, height);
+      ctx3.restore();
+    }
+    if (!flipY) {
+      ctx3.drawImage(source, sx, sy, width, height, dx, dy, width, height);
+    } else {
+      ctx3.save();
+      ctx3.translate(dx, dy + height);
+      ctx3.scale(1, -1);
+      ctx3.drawImage(source, sx, sy, width, height, 0, 0, width, height);
+      ctx3.restore();
+    }
+  },
+  async Java_pl_zb3_freej2me_bridge_graphics_CanvasGraphics_encode(lib, ctx3, type) {
+    const canvas = ctx3.canvas;
+    const buffer = await new Promise((resolve) => {
+      canvas.toBlob(
+        async (blob) => {
+          resolve(blob ? await blob.arrayBuffer() : null);
+        },
+        type,
+        0.9
+      );
+    });
+    if (buffer) {
+      return new Int8Array(buffer);
+    }
+  }
+};
+var libcanvasgraphics_default = {
+  ...CanvasImage,
+  ...CanvasGraphics,
+  async Java_pl_zb3_freej2me_bridge_graphics_Utils_getCanvasFromCtx(lib, ctx3) {
+    return ctx3.canvas;
+  }
+};
+
+// libjs/libgles2.js
+function createShader(gl, type, source) {
+  const shader = gl.createShader(type);
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    console.error("Shader compilation error:", gl.getShaderInfoLog(shader));
+    return null;
+  }
+  return shader;
+}
+async function doThrow(lib, str) {
+  await (await lib.pl.zb3.freej2me.bridge.gles2.GLES2).doThrow(errStr);
+}
+var tmatrix3x3 = new Float32Array(9);
+var tmatrix4x4 = new Float32Array(16);
+function transposeMatrix(matrix, size) {
+  if (size === 3) {
+    tmatrix3x3.set(matrix, 0);
+    [tmatrix3x3[1], tmatrix3x3[3]] = [tmatrix3x3[3], tmatrix3x3[1]];
+    [tmatrix3x3[2], tmatrix3x3[6]] = [tmatrix3x3[6], tmatrix3x3[2]];
+    [tmatrix3x3[5], tmatrix3x3[7]] = [tmatrix3x3[7], tmatrix3x3[5]];
+    return tmatrix3x3;
+  } else if (size === 4) {
+    tmatrix4x4.set(matrix, 0);
+    [tmatrix4x4[1], tmatrix4x4[4]] = [tmatrix4x4[4], tmatrix4x4[1]];
+    [tmatrix4x4[2], tmatrix4x4[8]] = [tmatrix4x4[8], tmatrix4x4[2]];
+    [tmatrix4x4[3], tmatrix4x4[12]] = [tmatrix4x4[12], tmatrix4x4[3]];
+    [tmatrix4x4[6], tmatrix4x4[9]] = [tmatrix4x4[9], tmatrix4x4[6]];
+    [tmatrix4x4[7], tmatrix4x4[13]] = [tmatrix4x4[13], tmatrix4x4[7]];
+    [tmatrix4x4[11], tmatrix4x4[14]] = [tmatrix4x4[14], tmatrix4x4[11]];
+    return tmatrix4x4;
+  } else {
+    throw new Error("Only 3x3 or 4x4 matrices are supported.");
+  }
+}
+var GLES2 = {
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2__1create(lib, antialias) {
+    var canvas = document.createElement("canvas");
+    var gl = canvas.getContext("webgl2", {
+      // alpha: false not for webgl
+      antialias: !!antialias,
+      depth: true
+    });
+    let maxAnisotropy = 0;
+    const ext = gl.getExtension("EXT_texture_filter_anisotropic");
+    if (ext) {
+      maxAnisotropy = gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT);
+    }
+    return {
+      gl,
+      width: 0,
+      height: 0,
+      anisotropyExt: ext,
+      maxAnisotropy
+    };
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_getCanvas(lib, ptr) {
+    const { gl } = ptr;
+    return gl.canvas;
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_destroy(lib, ptr) {
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_setSurface(lib, ptr, width, height) {
+    const { gl } = ptr;
+    if (width !== ptr.width || height !== ptr.height) {
+      gl.canvas.width = width;
+      gl.canvas.height = height;
+      gl.viewport(0, 0, width, height);
+      ptr.width = width;
+      ptr.height = height;
+    }
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_checkGLError(lib, ptr) {
+    const { gl } = ptr;
+    const error = gl.getError();
+    if (error !== gl.NO_ERROR) {
+      return error;
+    }
+    let errStr2 = "";
+    switch (error) {
+      case gl.INVALID_ENUM:
+        errStr2 += "Invalid enum";
+        break;
+      case gl.INVALID_VALUE:
+        errStr2 += "Invalid value";
+        break;
+      case gl.INVALID_OPERATION:
+        errStr2 += "Invalid operation";
+        break;
+      case gl.OUT_OF_MEMORY:
+        errStr2 += "Out of memory";
+        break;
+      case gl.CONTEXT_LOST_WEBGL:
+        errStr2 += "Context lost";
+        break;
+    }
+    await doThrow(errStr2);
+    return null;
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_createProgram(lib, ptr, vertexSource, fragmentSource) {
+    const { gl } = ptr;
+    const vertexShader = createShader(gl, gl.VERTEX_SHADER, vertexSource);
+    const fragmentShader = createShader(gl, gl.FRAGMENT_SHADER, fragmentSource);
+    if (!vertexShader || !fragmentShader) {
+      gl.deleteShader(vertexShader);
+      gl.deleteShader(fragmentShader);
+      console.error("Shader creation failed. Exiting.");
+      doThrow("failed to compile shaders");
+      return 0;
+    }
+    const program = gl.createProgram();
+    gl.attachShader(program, vertexShader);
+    gl.attachShader(program, fragmentShader);
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      console.error("Program linking error:", gl.getProgramInfoLog(program));
+      gl.deleteProgram(program);
+      gl.deleteShader(vertexShader);
+      gl.deleteShader(fragmentShader);
+      doThrow("failed to compile shaders");
+      return;
+    }
+    return program;
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_useProgram(lib, ptr, prog) {
+    const { gl } = ptr;
+    gl.useProgram(prog);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_deleteProgram(lib, ptr, prog) {
+    const { gl } = ptr;
+    gl.deleteProgram(prog);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_getAttribLocation(lib, ptr, prog, name) {
+    const { gl } = ptr;
+    return gl.getAttribLocation(prog, name);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_getUniformLocation(lib, ptr, prog, name) {
+    const { gl } = ptr;
+    return gl.getUniformLocation(prog, name);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_vertexAttribPointer(lib, ptr, loc, size, type, normalized, stride, offset) {
+    const { gl } = ptr;
+    gl.vertexAttribPointer(loc, size, type, normalized, stride, offset);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_vertexAttrib2f(lib, ptr, loc, f1, f2) {
+    const { gl } = ptr;
+    gl.vertexAttrib2f(loc, f1, f2);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_vertexAttrib3f(lib, ptr, loc, f1, f2, f3) {
+    const { gl } = ptr;
+    gl.vertexAttrib3f(loc, f1, f2, f3);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_vertexAttrib4f(lib, ptr, loc, f1, f2, f3, f4) {
+    const { gl } = ptr;
+    gl.vertexAttrib4f(loc, f1, f2, f3, f4);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_uniform1i(lib, ptr, loc, i1) {
+    const { gl } = ptr;
+    gl.uniform1i(loc, i1);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_uniform1f(lib, ptr, loc, f1) {
+    const { gl } = ptr;
+    gl.uniform1f(loc, f1);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_uniform2f(lib, ptr, loc, f1, f2) {
+    const { gl } = ptr;
+    gl.uniform2f(loc, f1, f2);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_uniform3f(lib, ptr, loc, f1, f2, f3) {
+    const { gl } = ptr;
+    gl.uniform3f(loc, f1, f2, f3);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_uniform4f(lib, ptr, loc, f1, f2, f3, f4) {
+    const { gl } = ptr;
+    gl.uniform4f(loc, f1, f2, f3, f4);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_uniform3fv(lib, ptr, loc, fa) {
+    const { gl } = ptr;
+    gl.uniform3fv(loc, fa);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_uniform4fv(lib, ptr, loc, fa) {
+    const { gl } = ptr;
+    gl.uniform4fv(loc, fa);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_uniformMatrix3fv(lib, ptr, loc, transpose, fa) {
+    const { gl } = ptr;
+    if (fa.length != 9) {
+      fa = fa.subarray(0, 9);
+    }
+    if (transpose) fa = transposeMatrix(fa, 4);
+    gl.uniformMatrix3fv(loc, false, fa);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_uniformMatrix4fv(lib, ptr, loc, transpose, fa) {
+    const { gl } = ptr;
+    if (transpose) fa = transposeMatrix(fa, 4);
+    gl.uniformMatrix4fv(loc, false, fa);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_createBuffer(lib, ptr) {
+    const { gl } = ptr;
+    return gl.createBuffer();
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_deleteBuffers(lib, ptr, handles) {
+    const { gl } = ptr;
+    for (const handle in handles) {
+      gl.deleteBuffer(handle);
+    }
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_bindBuffer(lib, ptr, type, handle) {
+    const { gl } = ptr;
+    gl.bindBuffer(type, handle);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_bufferData(lib, ptr, type, size, usage) {
+    const { gl } = ptr;
+    gl.bufferData(type, size, usage);
+  },
+  // these are uncertain.. it's internal representation all along the way
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_bufferSubData(lib, ptr, type, offset, byteSize, array) {
+    const { gl } = ptr;
+    gl.bufferSubData(type, offset, new Uint8Array(array.buffer, array.byteOffset, Math.min(array.byteLength, byteSize)));
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_createTexture(lib, ptr) {
+    const { gl } = ptr;
+    return gl.createTexture();
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_deleteTexture(lib, ptr, handle) {
+    const { gl } = ptr;
+    gl.deleteTexture(handle);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_activeTexture(lib, ptr, unit) {
+    const { gl } = ptr;
+    gl.activeTexture(unit);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_bindTexture(lib, ptr, target, handle) {
+    const { gl } = ptr;
+    gl.bindTexture(target, handle);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_texParameterf(lib, ptr, target, pname, param) {
+    const { gl } = ptr;
+    gl.texParameterf(target, pname, param);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_texParameteri(lib, ptr, target, pname, param) {
+    const { gl } = ptr;
+    gl.texParameteri(target, pname, param);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_texImage2D(lib, ptr, target, level, intFormat, width, height, border, format, type, byteArray) {
+    const { gl } = ptr;
+    gl.texImage2D(target, level, intFormat, width, height, border, format, type, new Uint8Array(byteArray.buffer, byteArray.byteOffset, byteArray.byteLength));
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_texImage2DFromHandle(lib, ptr, target, level, intFormat, width, height, format, type, handle) {
+    const { gl } = ptr;
+    gl.texImage2D(target, level, intFormat, width, height, 0, format, type, handle);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_generateMipmap(lib, ptr, target) {
+    const { gl } = ptr;
+    gl.generateMipmap(target);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_toggleAnisotropy(lib, ptr, enable) {
+    const { gl } = ptr;
+    if (ptr.maxAnisotropy) {
+      gl.texParameterf(gl.TEXTURE_2D, ptr.anisotropyExt.TEXTURE_MAX_ANISOTROPY_EXT, enable ? ptr.maxAnisotropy : 0);
+    }
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_isTexture(lib, ptr, handle) {
+    const { gl } = ptr;
+    return handle && gl.isTexture(handle);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_clear(lib, ptr, mask) {
+    const { gl } = ptr;
+    gl.clear(mask);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_clearColor(lib, ptr, r, g, b, a) {
+    const { gl } = ptr;
+    gl.clearColor(r, g, b, a);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_clearDepthf(lib, ptr, depth) {
+    const { gl } = ptr;
+    gl.clearDepth(depth);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_colorMask(lib, ptr, r, g, b, a) {
+    const { gl } = ptr;
+    gl.colorMask(r, g, b, a);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_cullFace(lib, ptr, mode) {
+    const { gl } = ptr;
+    gl.cullFace(mode);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_depthFunc(lib, ptr, mode) {
+    const { gl } = ptr;
+    gl.depthFunc(mode);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_depthRange(lib, ptr, near, far) {
+    const { gl } = ptr;
+    gl.depthRange(near, far);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_depthMask(lib, ptr, flag) {
+    const { gl } = ptr;
+    gl.depthMask(flag);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_disable(lib, ptr, flag) {
+    const { gl } = ptr;
+    gl.disable(flag);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_disableVertexAttribArray(lib, ptr, loc) {
+    const { gl } = ptr;
+    gl.disableVertexAttribArray(loc);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_drawArrays(lib, ptr, mode, first, count) {
+    const { gl } = ptr;
+    gl.drawArrays(mode, first, count);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_drawElements(lib, ptr, mode, count, type, offset) {
+    const { gl } = ptr;
+    gl.drawElements(mode, count, type, offset);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_enable(lib, ptr, flag) {
+    const { gl } = ptr;
+    gl.enable(flag);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_enableVertexAttribArray(lib, ptr, loc) {
+    const { gl } = ptr;
+    gl.enableVertexAttribArray(loc);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_finish(lib, ptr) {
+    const { gl } = ptr;
+    gl.finish();
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_frontFace(lib, ptr, mode) {
+    const { gl } = ptr;
+    gl.frontFace(mode);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_pixelStorei(lib, ptr, pname, param) {
+    const { gl } = ptr;
+    gl.pixelStorei(pname, param);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_polygonOffset(lib, ptr, factor, units) {
+    const { gl } = ptr;
+    gl.polygonOffset(factor, units);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_readPixels(lib, ptr, x, y, width, height, int8pixels) {
+    const { gl } = ptr;
+    const pixels = new Uint8Array(int8pixels.buffer, int8pixels.byteOffset, int8pixels.byteLength);
+    gl.readPixels(x, y, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_scissor(lib, ptr, x, y, width, height) {
+    const { gl } = ptr;
+    gl.scissor(x, y, width, height);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_viewport(lib, ptr, x, y, width, height) {
+    const { gl } = ptr;
+    gl.viewport(x, y, width, height);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_blendColor(lib, ptr, r, g, b, a) {
+    const { gl } = ptr;
+    gl.blendColor(r, g, b, a);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_blendEquation(lib, ptr, mode) {
+    const { gl } = ptr;
+    gl.blendEquation(mode);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_blendFunc(lib, ptr, sfactor, dfactor) {
+    const { gl } = ptr;
+    gl.blendFunc(sfactor, dfactor);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_blendFuncSeparate(lib, ptr, srcRGB, dstRGB, srcAlpha, dstAlpha) {
+    const { gl } = ptr;
+    gl.blendFuncSeparate(srcRGB, dstRGB, srcAlpha, dstAlpha);
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_createVertexArray(lib, ptr) {
+    const { gl } = ptr;
+    return gl.createVertexArray();
+  },
+  async Java_pl_zb3_freej2me_bridge_gles2_GLES2_bindVertexArray(lib, ptr, vao) {
+    const { gl } = ptr;
+    gl.bindVertexArray(vao);
+  }
+};
+var libgles2_default = GLES2;
+
+// libjs/libjsreference.js
+var objectToId = /* @__PURE__ */ new WeakMap();
+var nextId = 1;
+function getId(obj) {
+  if (obj === null) return 0;
+  if (objectToId.has(obj)) {
+    return objectToId.get(obj);
+  }
+  const id = nextId++;
+  objectToId.set(obj, id);
+  return id;
+}
+var libjsreference_default = {
+  async Java_pl_zb3_freej2me_bridge_JSReference_getWeakObjectId(lib, obj) {
+    return getId(obj);
+  },
+  async Java_pl_zb3_freej2me_bridge_JSReference_checkReferenceEquality(lib, obj, obj2) {
+    return obj === obj2;
+  }
+};
+
+// libjs/libmediabridge.js
+var libmediabridge_default = {
+  async Java_pl_zb3_freej2me_bridge_media_MediaBridge_createMediaPlayer(lib) {
+    const player = window.libmedia.createMediaPlayer();
+    player.addEventListener("end-of-media", (e) => {
+      window.evtQueue.queueEvent({ kind: "player-eom", player: e.target });
+    });
+    return player;
+  },
+  async Java_pl_zb3_freej2me_bridge_media_MediaBridge_playerLoad(lib, player, data, contentType) {
+    const res = await player.load(data.buffer, contentType);
+    return res;
+  },
+  async Java_pl_zb3_freej2me_bridge_media_MediaBridge_playerPlay(lib, player) {
+    player.play();
+  },
+  async Java_pl_zb3_freej2me_bridge_media_MediaBridge_playerSetLooping(lib, player, loop) {
+    player.setLooping(loop);
+  },
+  async Java_pl_zb3_freej2me_bridge_media_MediaBridge_playerStop(lib, player) {
+    player.stop();
+  },
+  async Java_pl_zb3_freej2me_bridge_media_MediaBridge_playerGetPosition(lib, player) {
+    const pos = player.position;
+    return pos;
+  },
+  async Java_pl_zb3_freej2me_bridge_media_MediaBridge_playerGetDuration(lib, player) {
+    const pos = player.duration || -1;
+    return pos;
+  },
+  async Java_pl_zb3_freej2me_bridge_media_MediaBridge_playerSeek(lib, player, pos) {
+    player.seek(pos);
+  },
+  async Java_pl_zb3_freej2me_bridge_media_MediaBridge_playerClose(lib, player) {
+    player.close();
+  },
+  async Java_pl_zb3_freej2me_bridge_media_MediaBridge_playerGetVolume(lib, player) {
+    return player.volume;
+  },
+  async Java_pl_zb3_freej2me_bridge_media_MediaBridge_playerSetVolume(lib, player, vol) {
+    player.volume = vol;
+  },
+  async Java_pl_zb3_freej2me_bridge_media_MediaBridge_playerSetupVideo(lib, player, ctxObj, javaPlayerObj, x, y, w, h, fullscreen) {
+    player.configureVideo(ctxObj, () => {
+      window.evtQueue.queueEvent(
+        { kind: "player-video-frame", player: javaPlayerObj },
+        // skip if we already queued this event
+        (evt) => evt.kind === "player-video-frame" && evt.player === javaPlayerObj
+      );
+    }, x, y, w, h, fullscreen);
+  },
+  async Java_pl_zb3_freej2me_bridge_media_MediaBridge_playerGetWidth(lib, player) {
+    return player.videoWidth;
+  },
+  async Java_pl_zb3_freej2me_bridge_media_MediaBridge_playerGetHeight(lib, player) {
+    return player.videoHeight;
+  },
+  async Java_pl_zb3_freej2me_bridge_media_MediaBridge_playerGetSnapshot(lib, player, type) {
+    const buffer = await player.getSnapshot(type);
+    return buffer ? new Int8Array(buffer) : null;
+  }
+};
+
+// libjs/libmidibridge.js
+var libmidibridge_default = {
+  async Java_pl_zb3_freej2me_bridge_media_MidiBridge_getMidiPlayer(lib) {
+    return window.libmidi.midiPlayer;
+  },
+  async Java_pl_zb3_freej2me_bridge_media_MidiBridge_midiSetSequence(lib, player, sequence) {
+    if (sequence) {
+      await player.setSequence(sequence.buffer);
+      return player.duration;
+    }
+    return -1;
+  },
+  async Java_pl_zb3_freej2me_bridge_media_MidiBridge_midiPlay(lib, player) {
+    player.play();
+  },
+  async Java_pl_zb3_freej2me_bridge_media_MidiBridge_midiLoop(lib, player, times) {
+    player.loop(times);
+  },
+  async Java_pl_zb3_freej2me_bridge_media_MidiBridge_midiStop(lib, player) {
+    player.stop();
+  },
+  async Java_pl_zb3_freej2me_bridge_media_MidiBridge_midiShortEvent(lib, player, status, data1, data2) {
+    player.shortEvent(status, data1, data2);
+  },
+  async Java_pl_zb3_freej2me_bridge_media_MidiBridge_midiGetPosition(lib, player) {
+    return await player.getPosition();
+  },
+  async Java_pl_zb3_freej2me_bridge_media_MidiBridge_midiSeek(lib, player, pos) {
+    player.seek(pos);
+  },
+  async Java_pl_zb3_freej2me_bridge_media_MidiBridge_midiGetVolume(lib, player) {
+    return player.volume;
+  },
+  async Java_pl_zb3_freej2me_bridge_media_MidiBridge_midiSetVolume(lib, player, vol) {
+    player.volume = vol;
+  }
+};
+
+// src/main.js
+var evtQueue = new EventQueue();
+var sp = new URLSearchParams(location.search);
+var cheerpjWebRoot = "https://cdn.jsdelivr.net/gh/thanhbadaodz/bs2-web@main";
+var isMobile = sp.get("mobile");
+var display = null;
+var screenCtx = null;
+var fractionScale = sp.get("fractionScale") || localStorage && localStorage.getItem("pl.zb3.freej2me.fractionScale") === "true";
+var scaleSet = false;
+var keyRepeatManager = new KeyRepeatManager();
+window.evtQueue = evtQueue;
+function autoscale() {
+  if (!scaleSet) return;
+  let screenWidth = window.innerWidth;
+  let screenHeight = window.innerHeight;
+  if (isMobile) {
+    document.getElementById("left-keys").style.display = "";
+    document.getElementById("right-keys").style.display = "";
+    if (screenWidth > screenHeight) {
+      document.body.classList.add("kbd-landscape");
+      document.body.classList.remove("kbd-portrait");
+      screenWidth = screenWidth - 2 * kbdWidth;
+    } else {
+      document.body.classList.add("kbd-portrait");
+      document.body.classList.remove("kbd-landscape");
+      screenHeight = screenHeight - kbdHeight;
+    }
+  }
+  let scale = Math.min(
+    screenWidth / screenCtx.canvas.width,
+    screenHeight / screenCtx.canvas.height
+  );
+  if (!fractionScale) {
+    scale = scale | 0;
+  }
+  display.style.zoom = scale;
+}
+function pointerCoordinates(e) {
+  const p = e.changedTouches ? e.changedTouches[0] : e;
+  const r = display.getBoundingClientRect();
+  return {
+    x: Math.floor((p.clientX - r.left) * display.width / r.width),
+    y: Math.floor((p.clientY - r.top) * display.height / r.height)
+  };
+}
+function setListeners() {
+  let mouseDown = false;
+  let noMouse = false;
+  setKbdHandler((isDown, key) => {
+    const symbol = key.startsWith("Digit") ? key.substring(5) : "\0";
+    keyRepeatManager.post(isDown, key, { symbol, ctrlKey: false, shiftKey: false });
+  });
+  function handleKeyEvent(e) {
+    const isDown = e.type === "keydown";
+    if (codeMap[e.code]) {
+      keyRepeatManager.post(isDown, e.code, {
+        symbol: e.key.length == 1 ? e.key.charCodeAt(0) : "\0",
+        ctrlKey: e.ctrlKey,
+        shiftKey: e.shiftKey
+      });
+    }
+    e.preventDefault();
+  }
+  display.addEventListener("keydown", handleKeyEvent);
+  display.addEventListener("keyup", handleKeyEvent);
+  keyRepeatManager.register((kind, key, args) => {
+    if (kind === "click") {
+      if (key === "Maximize") {
+        fractionScale = !fractionScale;
+        localStorage && localStorage.setItem("pl.zb3.freej2me.fractionScale", fractionScale);
+        autoscale();
+      }
+    } else if (codeMap[key]) {
+      console.log("queuin event");
+      evtQueue.queueEvent({
+        kind: kind === "up" ? "keyup" : "keydown",
+        args: [codeMap[key], args.symbol, args.ctrlKey, args.shiftKey]
+      });
+    }
+  });
+  display.addEventListener("mousedown", async (e) => {
+    display.focus();
+    if (noMouse) return;
+    evtQueue.queueEvent({
+      kind: "pointerpressed",
+      ...pointerCoordinates(e)
+    });
+    mouseDown = true;
+    e.preventDefault();
+  });
+  display.addEventListener("mousemove", async (e) => {
+    if (noMouse) return;
+    if (!mouseDown) return;
+    evtQueue.queueEvent({
+      kind: "pointerdragged",
+      ...pointerCoordinates(e)
+    });
+    e.preventDefault();
+  });
+  document.addEventListener("mouseup", async (e) => {
+    if (noMouse) return;
+    if (!mouseDown) return;
+    mouseDown = false;
+    evtQueue.queueEvent({
+      kind: "pointerreleased",
+      ...pointerCoordinates(e)
+    });
+    e.preventDefault();
+  });
+  display.addEventListener("touchstart", async (e) => {
+    display.focus();
+    noMouse = true;
+    evtQueue.queueEvent({
+      kind: "pointerpressed",
+      ...pointerCoordinates(e)
+    });
+    e.preventDefault();
+  }, { passive: false });
+  display.addEventListener("touchmove", async (e) => {
+    noMouse = true;
+    evtQueue.queueEvent({
+      kind: "pointerdragged",
+      ...pointerCoordinates(e)
+    });
+    e.preventDefault();
+  }, { passive: false });
+  display.addEventListener("touchend", async (e) => {
+    noMouse = true;
+    evtQueue.queueEvent({
+      kind: "pointerreleased",
+      ...pointerCoordinates(e)
+    });
+    e.preventDefault();
+  });
+  document.addEventListener("mousedown", (e) => {
+    console.log("refocus");
+    setTimeout(() => display.focus(), 20);
+    ;
+  });
+  display.addEventListener("blur", (e) => {
+    console.log("refocus");
+    setTimeout(() => display.focus(), 10);
+    ;
+  });
+  window.addEventListener("resize", autoscale);
+  initKbdListeners();
+}
+function setFaviconFromBuffer(arrayBuffer) {
+  const blob = new Blob([arrayBuffer], { type: "image/png" });
+  const reader = new FileReader();
+  reader.onload = function() {
+    const dataURL = reader.result;
+    let link = document.querySelector("link[rel*='icon']");
+    if (!link) {
+      link = document.createElement("link");
+      link.setAttribute("rel", "icon");
+      document.head.appendChild(link);
+    }
+    link.setAttribute("href", dataURL);
+  };
+  reader.readAsDataURL(blob);
+}
+async function ensureAppInstalled(lib, appId) {
+  const appFile = await cjFileBlob(appId + "/app.jar");
+  if (!appFile) {
+    const launcherUtil = await lib.pl.zb3.freej2me.launcher.LauncherUtil;
+    await launcherUtil.installFromBundle(cheerpjWebRoot + "/apps/", appId);
+  }
+}
+async function init() {
+  document.getElementById("loading").textContent = "Loading CheerpJ...";
+  display = document.getElementById("display");
+  screenCtx = display.getContext("2d");
+  setListeners();
+  window.libmidi = new LibMidi(createUnlockingAudioContext());
+  await window.libmidi.init();
+  window.libmidi.midiPlayer.addEventListener("end-of-media", (e) => {
+    window.evtQueue.queueEvent({ kind: "player-eom", player: e.target });
+  });
+  window.libmedia = new LibMedia();
+  await cheerpjInit({
+    enableDebug: false,
+    natives: {
+      ...libcanvasfont_default,
+      ...libcanvasgraphics_default,
+      ...libgles2_default,
+      ...libjsreference_default,
+      ...libmediabridge_default,
+      ...libmidibridge_default,
+      async Java_pl_zb3_freej2me_bridge_shell_Shell_setTitle(lib2, title) {
+        document.title = title;
+      },
+      async Java_pl_zb3_freej2me_bridge_shell_Shell_setIcon(lib2, iconBytes) {
+        if (iconBytes) {
+          setFaviconFromBuffer(iconBytes.buffer);
+        }
+      },
+      async Java_pl_zb3_freej2me_bridge_shell_Shell_getScreenCtx(lib2) {
+        return screenCtx;
+      },
+      async Java_pl_zb3_freej2me_bridge_shell_Shell_setCanvasSize(lib2, width, height) {
+        if (!scaleSet) {
+          document.getElementById("loading").hidden = true;
+          display.style.display = "";
+          scaleSet = true;
+          display.focus();
+        }
+        screenCtx.canvas.width = width;
+        screenCtx.canvas.height = height;
+        autoscale();
+      },
+      async Java_pl_zb3_freej2me_bridge_shell_Shell_waitForAndDispatchEvents(lib2, listener) {
+        const KeyEvent = await lib2.pl.zb3.freej2me.bridge.shell.KeyEvent;
+        const PointerEvent = await lib2.pl.zb3.freej2me.bridge.shell.PointerEvent;
+        const evt = await evtQueue.waitForEvent();
+        if (evt.kind == "keydown") {
+          await listener.keyPressed(await new KeyEvent(...evt.args));
+        } else if (evt.kind == "keyup") {
+          await listener.keyReleased(await new KeyEvent(...evt.args));
+        } else if (evt.kind == "pointerpressed") {
+          await listener.pointerPressed(await new PointerEvent(evt.x, evt.y));
+        } else if (evt.kind == "pointerdragged") {
+          await listener.pointerDragged(await new PointerEvent(evt.x, evt.y));
+        } else if (evt.kind == "pointerreleased") {
+          await listener.pointerReleased(await new PointerEvent(evt.x, evt.y));
+        } else if (evt.kind == "player-eom") {
+          await listener.playerEOM(evt.player);
+        } else if (evt.kind == "player-video-frame") {
+          await listener.playerVideoFrame(evt.player);
+        }
+      },
+      async Java_pl_zb3_freej2me_bridge_shell_Shell_restart(lib2) {
+        location.reload();
+      },
+      async Java_pl_zb3_freej2me_bridge_shell_Shell_exit(lib2) {
+        location.href = "./";
+      },
+      async Java_pl_zb3_freej2me_bridge_shell_Shell_sthop(lib2) {
+        debugger;
+      },
+      async Java_pl_zb3_freej2me_bridge_shell_Shell_say(lib2, sth) {
+        console.log("[say]", sth);
+      },
+      async Java_pl_zb3_freej2me_bridge_shell_Shell_sayObject(lib2, label, obj) {
+        debugger;
+        console.log("[sayobject]", label, obj);
+      }
+    }
+  });
+  document.getElementById("loading").textContent = "Loading...";
+  const lib = await cheerpjRunLibrary(cheerpjWebRoot + "/freej2me-web.bin");
+  const FreeJ2ME = await lib.org.recompile.freej2me.FreeJ2ME;
+  let args;
+  if (sp.get("app")) {
+    const app = sp.get("app");
+    await ensureAppInstalled(lib, app);
+    args = ["app", sp.get("app")];
+  } else {
+    args = ["jar", cheerpjWebRoot + "/jar/" + (sp.get("jar") || "game.jar")];
+  }
+  FreeJ2ME.main(args).catch((e) => {
+    e.printStackTrace();
+    document.getElementById("loading").textContent = "Crash :(";
+  });
+}
+init();
+
+</script>
+</body>
+</html>
